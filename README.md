@@ -11,7 +11,7 @@
 ## 安装
 
 ```bash
-claude plugin marketplace add <YOUR_GITHUB_USER>/skills-marketplace
+claude plugin marketplace add 860844175/skills-marketplace
 claude plugin install small-model-training@smt-skills
 ```
 
