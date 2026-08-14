@@ -1,0 +1,13 @@
+# 合并 LoRA → 标准 HF 目录（vLLM 可直接 serve）
+# 运行: llamafactory-cli export merge_lora.yaml
+# ★ 禁止把 adapter 合并进量化底座（GPTQ/AWQ/bnb）；QLoRA 训的也要合并进 bf16 原始底座
+
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+adapter_name_or_path: saves/my_task/lora/v1
+template: qwen3_nothink      # 与训练一致
+trust_remote_code: true
+
+export_dir: saves/my_task_merged_v1
+export_size: 5
+export_device: cpu
+export_legacy_format: false

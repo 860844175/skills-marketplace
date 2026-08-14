@@ -1,0 +1,61 @@
+# LoRA SFT 模板 — 按注释调整后使用
+# 运行: llamafactory-cli train lora_sft.yaml
+# 多卡: FORCE_TORCHRUN=1 CUDA_VISIBLE_DEVICES=0,1 llamafactory-cli train lora_sft.yaml
+
+### model
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507   # ★ 占位符,不是推荐。底座必须由 bake-off 定(见 references/base-model-selection.md)
+trust_remote_code: true
+flash_attn: auto                  # 装不上 FA2 会退 sdpa,别为此卡住
+enable_liger_kernel: true         # 融合 kernel:省显存+提速,数学等价。★ 先确认支持该架构;开关前后各跑20步比 loss 曲线
+gradient_checkpointing: true      # 拿计算换显存,小模型代价不大
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 16                # 不达标先升到 32–64,再去补数据,最后才考虑 full
+lora_alpha: 32               # = 2 × rank,升 rank 时同步翻倍
+lora_dropout: 0.05           # <2k 数据或明显过拟合→0.1;>20k 且欠拟合→0
+lora_target: all             # 所有 linear 层（attn-only 效果明显更差）
+# use_rslora: true           # rank ≥64 时打开试一次
+
+### dataset
+dataset: my_task_train       # dataset_info.json 里注册的名字
+eval_dataset: my_task_valid  # 用命名 valid 集，切分可复现
+template: qwen3_nothink      # ★ 必须匹配底座！Qwen2.5=qwen Llama3.2=llama3 Gemma3=gemma3
+cutoff_len: 1024             # ★ 先统计 token 长度分布，取 ≥p99(prompt+response)。截断吃 label 是静默失败
+train_on_prompt: false       # 保持默认:labels 只落在 response 上
+# packing: true              # 短样本(分类等)开启可显著提速
+# neat_packing: true         # ★ 开 packing 就必须配这个,否则同序列内不同样本互相 attend = 注入噪声
+preprocessing_num_workers: 16
+dataloader_num_workers: 4    # ★ 遇 OOM 先把这个降到 0 —— 主机内存被 worker 吃爆是隐蔽的 OOM 源,别先降 batch
+
+### output
+output_dir: saves/my_task/lora/v1
+logging_steps: 10
+save_steps: 200
+plot_loss: true
+overwrite_output_dir: true
+save_only_model: false       # false 才能断点续训
+report_to: wandb             # W&B project 必须在 shell 里 export WANDB_PROJECT=xxx；国内网络可换 swanlab
+run_name: my_task_lora_v1
+# 注:output_dir/trainer_log.jsonl 是最可靠的进度源(不依赖外部服务),客户进度页从它生成
+
+### train
+per_device_train_batch_size: 8    # 0.5–2B 可 8–16；4B 视显存 2–8；OOM 见 llamafactory.md 阶梯
+gradient_accumulation_steps: 4    # 有效 batch = bs × accum × n_gpu，目标 32–128
+learning_rate: 1.0e-4             # LoRA 典型 5e-5–2e-4；可在 10% 数据上扫 {1e-4, 2e-4}
+num_train_epochs: 3.0             # <10k 数据可 3–5，watch eval_loss 回弹
+lr_scheduler_type: cosine
+warmup_ratio: 0.05
+bf16: true                        # ★ 恒开。只有卡老到不支持 bf16(V100/T4) 才换 fp16
+max_grad_norm: 1.0
+weight_decay: 0.0                 # LoRA 上收益不明显；full FT 用 0.01–0.1
+# optim: adamw_8bit               # 显存紧时换
+seed: 42
+ddp_timeout: 180000000
+
+### eval
+per_device_eval_batch_size: 1     # eval 比 train 易 OOM
+eval_strategy: steps
+eval_steps: 200

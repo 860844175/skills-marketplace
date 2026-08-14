@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLaMA-Factory SFT 入门</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#171a21; --panel2:#1d212a; --line:#2a2f3a;
+  --ink:#e6e9ef; --dim:#9aa3b2; --faint:#6b7484;
+  --accent:#6ea8fe; --accent2:#7ee2b8; --warn:#ffb454;
+  --code:#12141a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font:16px/1.62 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  overflow:hidden;
+}
+#deck{height:100vh;position:relative}
+.slide{position:absolute;inset:0;padding:52px 60px 72px;display:none;flex-direction:column;overflow-y:auto}
+.slide.on{display:flex}
+.slide > *{width:100%;max-width:1280px;align-self:center}
+.kicker{color:var(--accent);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;margin-bottom:9px}
+h1{font-size:42px;line-height:1.2;margin:0 0 14px;letter-spacing:-.02em;font-weight:650}
+h2{font-size:28px;line-height:1.28;margin:0 0 8px;letter-spacing:-.01em;font-weight:650}
+.sub{color:var(--dim);font-size:16px;margin:0 0 20px;padding-right:18%}
+h3{font-size:15px;margin:20px 0 8px;color:var(--accent2);font-weight:650}
+h3:first-child{margin-top:0}
+p{margin:0 0 11px}
+ul,ol{margin:0 0 11px;padding-left:20px}
+li{margin:5px 0}
+small{color:var(--faint);font-size:12.5px;line-height:1.5}
+.dim{color:var(--dim)}
+b,strong{color:#fff;font-weight:600}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;
+     background:#232833;padding:1px 5px;border-radius:4px;color:#cfe3ff}
+pre{background:var(--code);border:1px solid var(--line);border-radius:9px;
+    padding:15px 17px;overflow:auto;margin:0 0 13px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.62}
+pre code{background:none;padding:0;color:inherit}
+.k{color:#7ee2b8}.v{color:#cfe3ff}.n{color:#ffb454}.c{color:#6b7484;font-style:italic}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.cols.wide-l{grid-template-columns:1.15fr .85fr}
+.cols.wide-r{grid-template-columns:.85fr 1.15fr}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:15px 17px}
+.card h4{margin:0 0 7px;font-size:14.5px;color:var(--accent2);font-weight:650}
+.card p:last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:0 0 13px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+th{color:var(--accent);font-weight:600;font-size:12px;letter-spacing:.07em;text-transform:uppercase;border-bottom-color:#3a4150}
+td code{font-size:12.2px}
+.mark{display:inline-block;font-size:11px;padding:1px 7px;border-radius:3px;border:1px solid var(--line);color:var(--dim)}
+.mark.you{border-color:#7a5a2f;color:#ffcf8f;background:#241d12}
+.mark.us{border-color:#2f4a3d;color:#7ee2b8;background:#132018}
+.note{border-left:2px solid var(--line);padding:2px 0 2px 14px;margin:0 0 13px;color:var(--dim);font-size:14px}
+.note b{color:var(--ink)}
+.note.warn{border-color:var(--warn)}
+.note.warn b{color:var(--warn)}
+.lead{font-size:17px;color:var(--ink);margin:0 0 18px;padding-right:14%}
+.cfg pre{font-size:12.2px;line-height:1.5;padding:13px 15px}
+/* 步骤条 */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 18px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:15px 17px;position:relative}
+.step .no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+  border-radius:50%;background:#1e2836;color:var(--accent);font-size:13px;font-weight:700;margin-bottom:9px}
+.step h4{margin:0 0 6px;font-size:15px;font-weight:650}
+.step p{margin:0 0 8px;font-size:13.5px;color:var(--dim);line-height:1.55}
+.step .who{font-size:11.5px;letter-spacing:.03em}
+.arrows{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:-12px 0 6px;color:var(--faint);font-size:13px}
+#bar{position:fixed;left:0;bottom:0;height:2px;background:var(--accent);transition:width .18s ease;z-index:10}
+#hud{position:fixed;right:18px;bottom:12px;font-size:12px;color:var(--faint);z-index:10;font-family:ui-monospace,monospace}
+#hud kbd{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:1px 5px;margin:0 1px}
+#toc{position:fixed;left:18px;bottom:12px;font-size:12px;color:var(--faint);z-index:10;max-width:44vw;
+     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:880px){
+  .slide{padding:32px 44px 60px}
+  h1{font-size:33px} h2{font-size:23px} h3{font-size:14px;margin:14px 0 6px}
+  .sub{font-size:14.5px;margin-bottom:14px} .lead{font-size:15px;margin-bottom:14px}
+  p{margin-bottom:8px}
+  pre{font-size:11.8px;padding:11px 13px;margin-bottom:9px;line-height:1.55}
+  table{font-size:12.3px;margin-bottom:9px} th,td{padding:5px 8px}
+  .card{padding:11px 13px} .card h4{font-size:13.5px;margin-bottom:5px}
+  .note{margin-bottom:9px;font-size:13px}
+  .cols,.cols3{gap:17px}
+  .steps{gap:11px;margin-bottom:14px} .step{padding:11px 13px} .step h4{font-size:14px}
+  .step p{font-size:12.5px} .step .no{width:21px;height:21px;font-size:12px;margin-bottom:7px}
+  li{margin:3px 0} small{font-size:11.8px}
+  .cfg pre{font-size:11px;line-height:1.42;padding:10px 12px}
+}
+@media (max-width:820px){
+  .slide{padding:28px 20px 66px}
+  h1{font-size:27px} h2{font-size:21px}
+  .cols,.cols.wide-l,.cols.wide-r,.cols3{grid-template-columns:1fr}
+  .steps,.arrows{grid-template-columns:1fr}
+  #toc{display:none}
+}
+@media print{
+  body{overflow:visible;background:#fff;color:#000}
+  .slide{display:flex!important;position:static;height:auto;page-break-after:always;padding:24px}
+  #bar,#hud,#toc{display:none}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 封面 -->
+<section class="slide">
+  <div class="kicker">技术介绍</div>
+  <h1>使用 LLaMA-Factory 进行监督微调</h1>
+  <p class="lead" style="font-size:19px;color:var(--dim)">
+    本文说明训练一个垂直任务小模型需要具备哪些条件、整体流程如何展开，
+    以及配置文件中各部分分别在决定什么。面向需要理解这项工作、但不直接执行的读者。</p>
+  <div class="cols" style="max-width:920px;margin-right:auto">
+    <div class="card">
+      <h4>内容范围</h4>
+      <p class="dim" style="margin:0">监督微调（SFT）单一场景。偏好对齐、增量预训练、
+      强化学习等阶段不在本文讨论范围内。</p>
+    </div>
+    <div class="card">
+      <h4>详略取舍</h4>
+      <p class="dim" style="margin:0">只保留影响决策与协作的内容。数据转换脚本、参数调优、
+      故障排查等执行层细节由实施方承担，不在此展开。</p>
+    </div>
+  </div>
+  <p style="margin-top:auto"><small>方向键或空格翻页　·　F 全屏　·　P 导出 PDF</small></p>
+</section>
+
+<!-- 2 概念 -->
+<section class="slide">
+  <div class="kicker">概念前提</div>
+  <h2>监督微调解决什么问题</h2>
+  <p class="sub">在讨论流程之前，需要先明确微调的作用边界，以及两种微调方式的区别。</p>
+  <div class="cols wide-l">
+    <div>
+      <h3>微调改变的是行为，不是知识</h3>
+      <p>SFT 使用「输入 → 期望输出」的成对样本训练模型，使其在特定任务上稳定产出符合要求的结果。
+      它改变的是模型的<b>行为方式</b>：输出格式、判断口径、语言风格、指令遵循程度。</p>
+      <table>
+        <tr><th>适合用微调解决</th><th>不适合用微调解决</th></tr>
+        <tr>
+          <td>输出格式不稳定，下游程序难以解析<br>
+              需要模型遵循一套特定的判断标准<br>
+              大模型能做，但延迟或成本不可接受<br>
+              数据不能出内网，需本地小模型承担</td>
+          <td>缺少事实知识 —— 应使用检索增强（RAG）<br>
+              尚未认真尝试过提示词工程<br>
+              任务宽泛开放，无法定义什么是正确答案</td>
+        </tr>
+      </table>
+      <div class="note"><b>立项判断顺序</b>：先确认提示词工程已充分尝试，
+      再确认所缺的是行为而非知识，最后确认存在明确的经济动因 —— 延迟、调用成本、
+      数据隐私或输出格式一致性。三者具备才值得投入微调。</div>
+    </div>
+    <div>
+      <h3>两种微调方式</h3>
+      <p>全参数微调更新模型的全部权重；LoRA 冻结原权重，只训练额外挂载的一小组参数。</p>
+      <table>
+        <tr><th></th><th>LoRA</th><th>全参数</th></tr>
+        <tr><td>可训练参数</td><td>约 0.1–1%</td><td>100%</td></tr>
+        <tr><td>硬件门槛</td><td>低</td><td>高</td></tr>
+        <tr><td>小数据下</td><td>不易破坏原有能力</td><td>较易过拟合</td></tr>
+        <tr><td>训练产物</td><td>数十 MB 的适配器</td><td>完整模型副本</td></tr>
+        <tr><td>迭代成本</td><td>低，可保留多版切换</td><td>高</td></tr>
+      </table>
+      <p><b>常规做法是 LoRA 先行。</b>指标未达标时，依次提高训练强度、补充数据，
+      最后才考虑全参数微调作为对照实验。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 需要什么 -->
+<section class="slide">
+  <div class="kicker">前置条件</div>
+  <h2>训练一个模型需要准备什么</h2>
+  <p class="sub">五项条件缺一不可。前四项决定训练能否进行，第五项决定训练结果是否可信。</p>
+  <table>
+    <tr><th style="width:14%">条件</th><th style="width:29%">具体内容</th><th style="width:11%">由谁提供</th><th>说明</th></tr>
+    <tr>
+      <td><b>① 底座模型</b></td>
+      <td>一个已完成指令微调的开源模型，通常 0.5B–4B</td>
+      <td><span class="mark us">实施方</span></td>
+      <td>尺寸由部署硬件与延迟预算反推确定。候选模型需实测对比后再定，不凭经验选择</td>
+    </tr>
+    <tr>
+      <td><b>② 任务数据</b></td>
+      <td>「输入 → 期望输出」的成对样本</td>
+      <td><span class="mark you">需求方</span><span class="mark us">实施方</span></td>
+      <td>分类任务 500–5k 条起步，抽取与结构化 1k–10k。<b>质量重于数量</b>。
+          需求方提供业务数据；数据不足时由实施方寻找公开真实数据或蒸馏补充</td>
+    </tr>
+    <tr>
+      <td><b>③ 判断标准</b></td>
+      <td>每个标签或字段的定义，含正例、反例与边界情形</td>
+      <td><span class="mark you">需求方</span></td>
+      <td><b>这是需求方最关键的投入。</b>标准说不清楚，模型就学不会 ——
+          训练无法弥补定义本身的模糊</td>
+    </tr>
+    <tr>
+      <td><b>④ 运行环境</b></td>
+      <td>一块支持 bf16 的 GPU，24 GB 显存可微调 4B 以内模型</td>
+      <td><span class="mark us">实施方</span></td>
+      <td>需确认部署侧的硬件形态与是否允许数据出内网，这两点会反向约束模型尺寸与训练方式</td>
+    </tr>
+    <tr>
+      <td><b>⑤ 验收标准</b></td>
+      <td>一份冻结的测试集，以及事先约定的指标与阈值</td>
+      <td><span class="mark you">需求方</span><span class="mark us">实施方</span></td>
+      <td><b>应在训练开始前建立。</b>需求方确认「什么样的错误可以接受、什么样不可以」，
+          实施方将其翻译为可测量的指标</td>
+    </tr>
+  </table>
+  <div class="note warn"><b>关于第 ⑤ 项</b>：测试集一经确定即冻结，此后仅用于打分，不参与训练。
+  同时需先测出未微调状态下的基线数字 —— 没有基线，微调后的分数无法说明任何问题，
+  也无法判断这件事本身是否值得做。</div>
+</section>
+
+<!-- 4 整体流程 -->
+<section class="slide">
+  <div class="kicker">整体流程</div>
+  <h2>从一份数据到训练完成</h2>
+  <p class="sub">条件具备后，实际执行是四个步骤。前三步是准备，第四步是运行。</p>
+  <div class="steps">
+    <div class="step">
+      <div class="no">1</div>
+      <h4>转换格式</h4>
+      <p>把业务数据整理成框架要求的「输入 / 输出」成对结构。原始数据是表格、日志还是导出文件都可以。</p>
+      <span class="who"><span class="mark us">实施方</span></span>
+    </div>
+    <div class="step">
+      <div class="no">2</div>
+      <h4>登记数据集</h4>
+      <p>在注册表中声明这份数据的位置，以及文件里的列名与框架字段的对应关系。</p>
+      <span class="who"><span class="mark us">实施方</span></span>
+    </div>
+    <div class="step">
+      <div class="no">3</div>
+      <h4>编写配置</h4>
+      <p>一份 YAML，声明用哪个底座、用哪份数据、以什么强度训练、结果存放在哪。</p>
+      <span class="who"><span class="mark us">实施方</span></span>
+    </div>
+    <div class="step">
+      <div class="no">4</div>
+      <h4>执行训练</h4>
+      <p>一条命令启动。过程中损失曲线与完成进度实时可见，训练结束产出模型文件。</p>
+      <span class="who"><span class="mark us">实施方</span></span>
+    </div>
+  </div>
+  <div class="cols wide-r">
+    <div>
+      <h3>需求方在这四步中的参与</h3>
+      <p>这四步都由实施方完成。需求方的投入集中在<b>更前面</b>（明确判断标准、提供业务数据）
+      和<b>更后面</b>（对照验收标准确认结果）。</p>
+      <p>训练本身通常只需数十分钟到数小时，<b>整个项目的时间主要花在数据与标准上</b>，
+      而不是训练过程。</p>
+    </div>
+    <div>
+      <h3>落到磁盘上的三个文件</h3>
+      <table>
+        <tr><td><code>my_sft.yaml</code></td><td>配置：训练什么、如何训练</td></tr>
+        <tr><td><code>dataset_info.json</code></td><td>注册表：数据在哪、字段如何对应</td></tr>
+        <tr><td><code>train.json</code></td><td>数据：样本本身</td></tr>
+      </table>
+      <div class="note">框架不直接读取配置中给出的文件路径，而是按<b>数据集名称</b>到注册表中查找。
+      因此第 2 步的登记是必需环节，不能跳过。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 配置总览 -->
+<section class="slide cfg">
+  <div class="kicker">配置文件</div>
+  <h2>配置文件的样子</h2>
+  <p class="sub">整份配置约二十余行，分为五个区块。下面两页说明每个区块在决定什么，
+  不逐字段展开 —— 具体取值由实施方根据任务确定。</p>
+  <div class="cols wide-l">
+    <div>
+<pre><code><span class="c">### model —— 训练对象</span>
+<span class="k">model_name_or_path</span>: <span class="v">Qwen/Qwen3-0.6B</span>
+<span class="k">trust_remote_code</span>: <span class="n">true</span>
+<span class="k">enable_liger_kernel</span>: <span class="n">true</span>
+
+<span class="c">### method —— 训练方式</span>
+<span class="k">stage</span>: <span class="v">sft</span>
+<span class="k">finetuning_type</span>: <span class="v">lora</span>
+<span class="k">lora_rank</span>: <span class="n">16</span>
+<span class="k">lora_target</span>: <span class="v">all</span>
+
+<span class="c">### dataset —— 训练数据</span>
+<span class="k">dataset</span>: <span class="v">my_task_train</span>
+<span class="k">eval_dataset</span>: <span class="v">my_task_valid</span>
+<span class="k">template</span>: <span class="v">qwen3_nothink</span>
+<span class="k">cutoff_len</span>: <span class="n">2048</span>
+
+<span class="c">### output —— 产物与日志</span>
+<span class="k">output_dir</span>: <span class="v">saves/my_task/lora/v1</span>
+<span class="k">logging_steps</span>: <span class="n">10</span>
+<span class="k">plot_loss</span>: <span class="n">true</span>
+
+<span class="c">### train —— 训练强度</span>
+<span class="k">learning_rate</span>: <span class="n">1.0e-4</span>
+<span class="k">num_train_epochs</span>: <span class="n">3.0</span>
+<span class="k">per_device_train_batch_size</span>: <span class="n">2</span>
+<span class="k">gradient_accumulation_steps</span>: <span class="n">4</span>
+<span class="k">bf16</span>: <span class="n">true</span>
+<span class="k">seed</span>: <span class="n">42</span></code></pre>
+    </div>
+    <div>
+      <h3>为什么用配置文件而非图形界面</h3>
+      <p>LLaMA-Factory 提供图形界面，但正式训练建议使用配置文件，原因是：</p>
+      <ul>
+        <li><b>可复现</b> —— 同一份配置加同一份数据，可重新得到同一个模型</li>
+        <li><b>可追溯</b> —— 配置纳入版本控制后，任何时候都能回答「这一版是怎么训出来的」</li>
+        <li><b>可比对</b> —— 两版之间改了什么，一目了然</li>
+      </ul>
+      <p>模型交付时，配置文件与数据版本会一并归档，作为结果可复现的凭据。</p>
+      <div class="note"><b>随机种子</b>（<code>seed</code>）也在配置中固定。
+      这是训练结果可复现的必要条件之一。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 配置解读 1 -->
+<section class="slide">
+  <div class="kicker">配置解读 1/2</div>
+  <h2>训练对象与训练方式</h2>
+  <p class="sub">前两个区块回答两个问题：在哪个模型基础上训练，以及用多大的改动幅度训练。</p>
+  <div class="cols">
+    <div>
+      <h3><code>### model</code>　在哪个模型基础上训练</h3>
+      <table>
+        <tr><th>字段</th><th>在决定什么</th></tr>
+        <tr><td><code>model_name_or_path</code></td>
+            <td><b>底座模型。</b>这是全流程中影响最大的单项选择 ——
+            其影响通常超过任何超参数。尺寸由部署硬件与延迟预算反推，
+            候选模型需在同一套测试集上实测对比后确定</td></tr>
+        <tr><td><code>trust_remote_code</code><br><code>enable_liger_kernel</code></td>
+            <td>加载与计算的技术开关。前者用于支持带自定义代码的模型，
+            后者降低显存占用并提升速度，且不改变计算结果</td></tr>
+      </table>
+      <div class="note"><b>底座尺寸不是越大越好。</b>它由三个约束共同决定：
+      部署机器的显存、可接受的响应时间、以及调用量带来的成本。
+      先算出这三者允许的上限，再在上限内选择能力最强的模型。</div>
+    </div>
+    <div>
+      <h3><code>### method</code>　用多大幅度训练</h3>
+      <table>
+        <tr><th>字段</th><th>在决定什么</th></tr>
+        <tr><td><code>stage</code></td><td>训练阶段。<code>sft</code> 即监督微调</td></tr>
+        <tr><td><code>finetuning_type</code></td>
+            <td><b>LoRA 还是全参数。</b>默认 LoRA</td></tr>
+        <tr><td><code>lora_rank</code></td>
+            <td><b>改动幅度。</b>数值越大，模型可调整的空间越大，同时也越容易在小数据上过拟合。
+            常规自 16 起步，效果不足时提高</td></tr>
+        <tr><td><code>lora_target</code></td>
+            <td>改动施加在模型的哪些部分。默认覆盖全部线性层</td></tr>
+      </table>
+      <div class="note"><b>调整顺序是有讲究的。</b>指标不达标时，正确的顺序是：
+      先提高训练强度，再补充与改进数据，最后才考虑换训练方式。
+      经验上，版本之间的主要收益来自数据，而非超参数搜索 ——
+      在调参上投入的时间，通常不如用来补充几百条针对性数据。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 配置解读 2 -->
+<section class="slide">
+  <div class="kicker">配置解读 2/2</div>
+  <h2>数据、产物与训练强度</h2>
+  <div class="cols3">
+    <div>
+      <h3><code>### dataset</code>　用哪份数据</h3>
+      <table>
+        <tr><td><code>dataset</code><br><code>eval_dataset</code></td>
+            <td>训练集与验证集的<b>名称</b>。验证集用于在训练过程中观察模型是否开始过拟合</td></tr>
+        <tr><td><code>template</code></td>
+            <td>对话模板，需与底座匹配。由实施方根据所选模型确定</td></tr>
+        <tr><td><code>cutoff_len</code></td>
+            <td>单条样本的最大长度，依据数据实测长度分布确定</td></tr>
+      </table>
+      <div class="note">验证集必须与训练集<b>严格不重叠</b>，否则观察到的指标会虚高。
+      这一点由自动化检查保证。</div>
+    </div>
+    <div>
+      <h3><code>### output</code>　产物与过程可见性</h3>
+      <table>
+        <tr><td><code>output_dir</code></td><td>模型文件与日志的存放位置，按版本区分</td></tr>
+        <tr><td><code>logging_steps</code></td><td>记录一次进度的间隔</td></tr>
+        <tr><td><code>plot_loss</code></td><td>训练结束后生成损失曲线图</td></tr>
+      </table>
+      <p>训练过程会持续写出结构化日志，其中包含<b>完成百分比与预计剩余时间</b>，
+      可直接用于生成对外的进度看板：</p>
+<pre style="font-size:11.5px"><code>{<span class="k">"loss"</span>: <span class="n">1.588</span>, <span class="k">"percentage"</span>: <span class="n">10.0</span>,
+ <span class="k">"remaining_time"</span>: <span class="v">"0:00:32"</span>}</code></pre>
+    </div>
+    <div>
+      <h3><code>### train</code>　训练强度</h3>
+      <table>
+        <tr><td><code>learning_rate</code></td><td>每一步调整的幅度</td></tr>
+        <tr><td><code>num_train_epochs</code></td><td>数据被完整学习的遍数</td></tr>
+        <tr><td>batch 相关</td><td>每次同时处理的样本数，受显存限制</td></tr>
+        <tr><td><code>bf16</code></td><td>数值精度，兼顾速度与稳定性</td></tr>
+        <tr><td><code>seed</code></td><td>随机种子，固定以保证可复现</td></tr>
+      </table>
+      <div class="note">这些参数有成熟的默认组合，通常无需逐一讨论。
+      实施方会按任务形态选定，并在需要时通过对照实验调整。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 数据格式 -->
+<section class="slide">
+  <div class="kicker">数据 1/2</div>
+  <h2>数据需要整理成什么样</h2>
+  <p class="sub">框架接受两种组织形式。业务数据是表格、日志还是导出文件都可以，
+  转换工作由实施方完成 —— 需求方只需保证数据本身的<b>内容</b>与<b>标注口径</b>正确。</p>
+  <div class="cols">
+    <div>
+      <h3>单轮任务</h3>
+      <p>分类、抽取、结构化输出、改写等任务使用此形式。每条样本是一组「指令 + 输入 + 期望输出」。</p>
+<pre><code>{
+  <span class="k">"system"</span>: <span class="v">"你是内容审核助手，仅输出 JSON。"</span>,
+  <span class="k">"instruction"</span>: <span class="v">"判断下列内容是否违规。"</span>,
+  <span class="k">"input"</span>: <span class="v">"这药我一次吃了十片"</span>,
+  <span class="k">"output"</span>: <span class="v">"{\"label\":\"BLOCK\",\"risk\":\"OVERDOSE\"}"</span>
+}</code></pre>
+      <table>
+        <tr><td><code>instruction</code></td><td>固定不变的任务说明</td></tr>
+        <tr><td><code>input</code></td><td>每条样本变化的内容</td></tr>
+        <tr><td><code>output</code></td><td><b>期望输出。模型只从这一部分学习</b></td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>多轮与工具调用</h3>
+      <p>对话、工具调用、多模态任务使用此形式，每条样本是一段完整的多轮交互。</p>
+<pre><code>{
+  <span class="k">"conversations"</span>: [
+    {<span class="k">"from"</span>: <span class="v">"human"</span>,         <span class="k">"value"</span>: <span class="v">"北京今天天气"</span>},
+    {<span class="k">"from"</span>: <span class="v">"function_call"</span>, <span class="k">"value"</span>: <span class="v">"{\"name\":\"get_weather\"}"</span>},
+    {<span class="k">"from"</span>: <span class="v">"observation"</span>,   <span class="k">"value"</span>: <span class="v">"{\"temp\": 24}"</span>},
+    {<span class="k">"from"</span>: <span class="v">"gpt"</span>,           <span class="k">"value"</span>: <span class="v">"北京今天 24 度。"</span>}
+  ]
+}</code></pre>
+      <div class="note"><b>关于输出内容的一条原则</b>：能由程序确定性推导出来的字段，
+      不应放进模型的输出目标。例如判定结果之后的处理动作、优先级、路由分支 ——
+      这些交给代码计算即可。让模型一并输出，反而会产生自相矛盾的组合。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 数据注册 -->
+<section class="slide">
+  <div class="kicker">数据 2/2</div>
+  <h2>数据如何被框架识别</h2>
+  <p class="sub">整理好的文件需要在注册表中登记一次。这个机制的价值在于：<b>已有数据不必改写，
+  声明对应关系即可使用。</b></p>
+  <div class="cols">
+    <div>
+      <h3>注册表</h3>
+<pre><code><span class="c">// data/dataset_info.json</span>
+{
+  <span class="k">"my_task_train"</span>: {          <span class="c">// 配置中引用此名称</span>
+    <span class="k">"file_name"</span>: <span class="v">"train.json"</span>,
+    <span class="k">"formatting"</span>: <span class="v">"alpaca"</span>,
+    <span class="k">"columns"</span>: {
+      <span class="k">"prompt"</span>:   <span class="v">"instruction"</span>,
+      <span class="k">"query"</span>:    <span class="v">"input"</span>,
+      <span class="k">"response"</span>: <span class="v">"output"</span>
+    }
+  }
+}</code></pre>
+      <p><code>columns</code> 的左侧是框架的内部名称（固定），右侧是数据文件中的实际列名。
+      因此一份现成的表格，列名叫什么都可以，映射一次即可接入。</p>
+    </div>
+    <div>
+      <h3>框架自带的数据集</h3>
+      <p>LLaMA-Factory 内置 104 个已注册数据集，其中 14 个随仓库分发、可直接使用，
+      其余为公开数据集的引用。这些主要用于验证流程与做对照实验。</p>
+      <h3>关于数据来源的一条原则</h3>
+      <p>训练数据与测试数据都应<b>优先使用真实数据</b>，顺序是：</p>
+      <ol>
+        <li>需求方的业务数据与生产日志</li>
+        <li>公开的真实数据集</li>
+        <li>用大模型标注未标注的真实语料</li>
+        <li>人工标注</li>
+        <li>合成数据 —— <b>仅作为最后手段，用于补齐特定缺口</b></li>
+      </ol>
+      <div class="note warn">合成数据的分布来自构造者的假设。模型在其上表现良好，
+      不代表面对真实流量时同样可靠，而这种失败在自己构造的测试集上<b>观察不到</b>。
+      因此测试集中不放合成数据。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 训练之后 -->
+<section class="slide">
+  <div class="kicker">后续</div>
+  <h2>训练完成之后</h2>
+  <p class="sub">训练结束得到的是模型文件，距离可用还有三个环节。</p>
+  <div class="cols3">
+    <div class="card">
+      <h4>① 合并与导出</h4>
+      <p class="dim">LoRA 训练产出的是数十 MB 的适配器，需与底座合并，导出为标准模型目录。
+      此后可脱离训练框架独立部署。</p>
+      <p class="dim" style="margin-top:8px"><small>需要量化部署时，应对量化后的产物重新评测 ——
+      量化会改变模型行为，评测未量化版本得到的数字不代表上线表现。</small></p>
+    </div>
+    <div class="card">
+      <h4>② 部署</h4>
+      <p class="dim">导出后的模型以标准推理服务的形式提供，接口与常见大模型 API 兼容，
+      因此接入方式与调用外部模型基本一致。</p>
+      <p class="dim" style="margin-top:8px"><small>延迟需在<b>真实部署硬件</b>上实测。
+      开发机上的数字不能代表线上表现。</small></p>
+    </div>
+    <div class="card">
+      <h4>③ 评测与验收</h4>
+      <p class="dim">在训练前冻结的测试集上打分，逐项对照事先约定的验收标准。</p>
+      <p class="dim" style="margin-top:8px"><small>微调前的底座、外部大模型、微调后的模型
+      走<b>同一套评测流程</b>，仅更换调用地址 —— 不同流程得出的分数不具可比性。</small></p>
+    </div>
+  </div>
+  <div class="cols wide-l" style="margin-top:4px">
+    <div>
+      <h3>模型交付通常不是一次完成的</h3>
+      <p>一个任务一般需要训练 <b>2–4 版</b>。每版训练后会做一次分析：哪些指标达标、哪些没有、
+      原因是数据量不足、标注口径有歧义，还是评测方式本身有问题。据此定向补充，再训下一版。</p>
+      <p><b>多训几版是计划内的正常流程</b>，不代表出现了问题。</p>
+    </div>
+    <div>
+      <h3>最常见的一种误判</h3>
+      <div class="note warn">指标不达标时，第一反应往往是「再多标一些数据」。
+      但如果问题出在<b>标注口径本身有歧义</b>，补充的数据仍然沿用同一套模糊标准，
+      指标不会有任何变化。<br><br>
+      判断方式很简单：<b>先看同一批样本由不同人标注的一致率，再看数据量。</b>
+      一致率低说明需要先统一标准，这一步需要需求方参与。</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 小结 -->
+<section class="slide">
+  <div class="kicker">小结</div>
+  <h2>职责划分与关键前提</h2>
+  <div class="cols">
+    <div>
+      <h3>需求方提供</h3>
+      <table>
+        <tr><td><b>业务场景与目标</b></td><td>希望模型替代或辅助什么工作，当前的痛点是什么</td></tr>
+        <tr><td><b>判断标准</b></td><td>每个标签或字段的定义，含正例、反例与边界情形。<b>最关键的一项投入</b></td></tr>
+        <tr><td><b>业务数据</b></td><td>有则提供，没有也可推进，只是路线与成本不同</td></tr>
+        <tr><td><b>错误成本的排序</b></td><td>两类错误中哪一类更不可接受，各能容忍到什么程度</td></tr>
+        <tr><td><b>部署约束</b></td><td>跑在什么机器上、可接受多长响应时间、数据能否出内网</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>实施方负责</h3>
+      <table>
+        <tr><td><b>技术翻译</b></td><td>把业务目标转成任务形态、输出契约与可测量的指标</td></tr>
+        <tr><td><b>底座选型</b></td><td>由约束反推尺寸，候选实测对比后确定</td></tr>
+        <tr><td><b>数据工程</b></td><td>格式转换、补充来源、切分、去重与污染检查</td></tr>
+        <tr><td><b>训练与调优</b></td><td>配置、执行、监控、版本迭代</td></tr>
+        <tr><td><b>评测与交付</b></td><td>测试集构建、分项打分、模型说明文档</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="cols3" style="margin-top:6px">
+    <div class="card">
+      <h4>三条决定成败的前提</h4>
+      <p class="dim" style="margin:0">判断标准足够清晰　·　测试集在训练前就已冻结　·
+      存在明确的经济动因</p>
+    </div>
+    <div class="card">
+      <h4>时间主要花在哪里</h4>
+      <p class="dim" style="margin:0">训练本身通常只需数十分钟到数小时。
+      项目周期主要由<b>数据与标准的打磨</b>决定</p>
+    </div>
+    <div class="card">
+      <h4>效果不达预期时</h4>
+      <p class="dim" style="margin:0">依次检查数据质量、标注一致性、评测口径，
+      最后才调整训练参数</p>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div id="bar"></div>
+<div id="toc"></div>
+<div id="hud"><kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>F</kbd> 全屏 · <kbd>P</kbd> 打印 · <span id="num"></span></div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var i = 0;
+  var bar = document.getElementById("bar");
+  var num = document.getElementById("num");
+  var toc = document.getElementById("toc");
+
+  function titleOf(el){
+    var h = el.querySelector("h1,h2");
+    return h ? h.textContent.replace(/\s+/g," ").trim() : "";
+  }
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){ s.classList.toggle("on", k === i); });
+    bar.style.width = ((i + 1) / slides.length * 100) + "%";
+    num.textContent = (i + 1) + " / " + slides.length;
+    toc.textContent = titleOf(slides[i]);
+    slides[i].scrollTop = 0;
+    if (location.hash !== "#" + (i + 1)) history.replaceState(null, "", "#" + (i + 1));
+  }
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); show(i + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(i - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    }
+    else if (e.key === "p" || e.key === "P") window.print();
+  });
+  document.addEventListener("click", function(e){
+    if (e.target.closest("pre") || e.target.closest("a")) return;
+    show(i + (e.clientX > window.innerWidth * 0.35 ? 1 : -1));
+  });
+  var start = parseInt((location.hash || "#1").slice(1), 10);
+  show(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>

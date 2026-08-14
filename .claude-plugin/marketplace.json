@@ -1,0 +1,21 @@
+{
+  "name": "smt-skills",
+  "owner": {
+    "name": "jinhongyu"
+  },
+  "metadata": {
+    "description": "面向交付的 AI 工程 skill 集合。当前收录：小模型垂直任务训练（需求对齐 → 评测先行 → 训练 → 迭代自省 → 交付）。",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "small-model-training",
+      "description": "训练或微调小模型（<8B）的端到端交付工作流，训练引擎用 LLaMA-Factory。覆盖客户需求对齐、底座 bake-off 选型、数据工程与泄漏门禁、SFT 配方、冻结 golden 评测、错误分析驱动的迭代自省，以及一份 36+ 条的跨项目踩坑账本。",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./small-model-training"
+      ]
+    }
+  ]
+}

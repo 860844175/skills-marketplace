@@ -1,0 +1,16 @@
+# 真实项目档案 —— 含客户信息与内部主机名，不随仓库分发
+**/project-log.local.md
+
+# 本地覆盖
+**/*.local.md
+**/*.local.json
+
+# 产物
+saves/
+data/*.jsonl
+*.safetensors
+__pycache__/
+.venv/
+
+# 系统
+.DS_Store

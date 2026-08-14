@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型需求速写</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1a1d21; --muted:#6b7280; --line:#e3e6ea;
+    --accent:#2f5bd0; --accent-soft:#eaf0fd; --warn:#b45309; --warn-soft:#fef6e7;
+    --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14161a; --card:#1c1f24; --ink:#e8eaed; --muted:#9aa3ae; --line:#2c3138;
+           --accent:#7ba0f5; --accent-soft:#1e2735; --warn:#e0a458; --warn-soft:#2a2318; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:820px;margin:0 auto;padding:32px 20px 120px}
+  header h1{font-size:26px;margin:0 0 8px;letter-spacing:-.01em}
+  header .lede{color:var(--muted);margin:0 0 6px}
+  .note{background:var(--warn-soft);border-left:3px solid var(--warn);padding:10px 14px;
+        border-radius:0 6px 6px 0;margin:18px 0 28px;font-size:14px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+          padding:22px 24px;margin:0 0 18px}
+  section > h2{font-size:15px;margin:0 0 4px;color:var(--accent);letter-spacing:.02em}
+  section > .sub{font-size:13px;color:var(--muted);margin:0 0 20px}
+  .q{margin:0 0 24px}
+  .q:last-child{margin-bottom:4px}
+  .q > label.lab{display:block;font-weight:600;margin:0 0 3px}
+  .q .hint{font-size:13px;color:var(--muted);margin:0 0 10px}
+  input[type=text],textarea,select{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;
+    background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+  textarea{resize:vertical;min-height:64px}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .opts{display:flex;flex-direction:column;gap:7px}
+  .opt{display:flex;align-items:flex-start;gap:9px;font-size:14px;cursor:pointer;
+       padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+  .opt:hover{border-color:var(--accent)}
+  .opt input{margin:3px 0 0;flex:none}
+  .opt span small{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+  .pairs{display:flex;flex-direction:column;gap:12px}
+  .pair{border:1px dashed var(--line);border-radius:8px;padding:12px 14px;background:var(--bg)}
+  .pair .n{font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600}
+  .pair label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row > *{flex:1;min-width:180px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);
+       border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;
+       align-items:center;justify-content:center;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:9px 18px;border-radius:7px;cursor:pointer;
+         border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button:hover{filter:brightness(1.06)}
+  #status{font-size:13px;color:var(--muted)}
+  .dk{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;
+      margin-top:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>模型需求速写</h1>
+  <p class="lede">填完大约 10 分钟。<strong>不需要任何技术背景</strong> —— 请用你平时描述业务的话来写。</p>
+</header>
+
+<div class="note">
+  <strong>关于「不知道」：</strong>每一题都可以选「不知道 / 还没想过」，这是完全正常的答案。
+  凡是你没填的，我们会替你填一个默认值，并在下一步的《我们的理解》里告诉你我们假设了什么、
+  以及这个假设如果错了会有什么影响 —— 到时你再纠正就行。
+</div>
+
+<form id="f">
+
+<section>
+  <h2>A ｜ 你要它做什么</h2>
+  <p class="sub">先说清楚这件事本身。</p>
+
+  <div class="q">
+    <label class="lab" for="A1">A1　一句话：你希望这个模型替你做什么？</label>
+    <p class="hint">例：「自动判断用户发的帖子有没有违规」「把客户的报修邮件自动归到对应的处理部门」</p>
+    <textarea id="A1" name="A1"></textarea>
+  </div>
+
+  <div class="q">
+    <label class="lab">A2　现在这件事谁在做？</label>
+    <div class="opts" data-radio="A2">
+      <label class="opt"><input type="radio" name="A2" value="人工"><span>人工在做</span></label>
+      <label class="opt"><input type="radio" name="A2" value="关键词规则"><span>用关键词 / 规则在做</span></label>
+      <label class="opt"><input type="radio" name="A2" value="大模型API"><span>调用某个大模型的 API 在做<small>如果知道是哪家，请在下面备注</small></span></label>
+      <label class="opt"><input type="radio" name="A2" value="没人做"><span>目前没人做，是新增的事</span></label>
+      <label class="opt"><input type="radio" name="A2" value="不知道"><span>不知道</span></label>
+    </div>
+    <input type="text" id="A2_note" name="A2_note" placeholder="备注（可留空）" style="margin-top:8px">
+  </div>
+
+  <div class="q">
+    <label class="lab">A3　现在最不满意的是什么？<span style="font-weight:400;color:var(--muted)">（可多选）</span></label>
+    <p class="hint">这一题决定了这个项目值不值得做，请尽量选全。</p>
+    <div class="opts">
+      <label class="opt"><input type="checkbox" name="A3" value="太慢"><span>太慢，等不起</span></label>
+      <label class="opt"><input type="checkbox" name="A3" value="太贵"><span>太贵，调用量一大就扛不住</span></label>
+      <label class="opt"><input type="checkbox" name="A3" value="不准"><span>不够准</span></label>
+      <label class="opt"><input type="checkbox" name="A3" value="数据不能外传"><span>数据不能发到外部，只能在自己机器上跑</span></label>
+      <label class="opt"><input type="checkbox" name="A3" value="格式不稳"><span>输出的格式时好时坏，后面的程序接不住</span></label>
+      <label class="opt"><input type="checkbox" name="A3" value="人手不够"><span>人手不够，处理不过来</span></label>
+      <label class="opt"><input type="checkbox" name="A3" value="不知道"><span>说不太上来</span></label>
+    </div>
+  </div>
+
+  <div class="q">
+    <label class="lab">A4　给 3 个真实例子 ★</label>
+    <p class="hint">
+      <strong>这是全表最重要的一题。</strong>不用挑典型的，随手从真实数据里抓三条就好，
+      最好有一条是你觉得「有点难判断」的。<br>
+      左边写模型会看到的东西，右边写你希望它给出的结果。
+    </p>
+    <div class="pairs">
+      <div class="pair">
+        <div class="n">例 1</div>
+        <label>它会看到：</label><textarea id="A4_1_in" name="A4_1_in"></textarea>
+        <label>你希望它给出：</label><textarea id="A4_1_out" name="A4_1_out"></textarea>
+      </div>
+      <div class="pair">
+        <div class="n">例 2</div>
+        <label>它会看到：</label><textarea id="A4_2_in" name="A4_2_in"></textarea>
+        <label>你希望它给出：</label><textarea id="A4_2_out" name="A4_2_out"></textarea>
+      </div>
+      <div class="pair">
+        <div class="n">例 3 <span style="font-weight:400">（尽量挑一个不好判断的）</span></div>
+        <label>它会看到：</label><textarea id="A4_3_in" name="A4_3_in"></textarea>
+        <label>你希望它给出：</label><textarea id="A4_3_out" name="A4_3_out"></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>B ｜ 做错了会怎样</h2>
+  <p class="sub">机器一定会犯错。我们要知道犯哪种错你最受不了 —— 这直接决定了模型往哪个方向调。</p>
+
+  <div class="q">
+    <label class="lab" for="B1">B1　描述一次「它搞砸了」会发生什么</label>
+    <p class="hint">尽量具体：谁受影响、后果多大、你怎么发现的。例：「把正常用户的帖子删了，用户会投诉，客服要人工恢复并道歉」</p>
+    <textarea id="B1" name="B1"></textarea>
+  </div>
+
+  <div class="q">
+    <label class="lab">B2　它出错以后，后面有人复核吗？</label>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="B2" value="有人工兜底"><span>有人工复核兜底<small>模型只是初筛，最后有人看</small></span></label>
+      <label class="opt"><input type="radio" name="B2" value="直接影响用户"><span>没有，直接影响到用户</span></label>
+      <label class="opt"><input type="radio" name="B2" value="影响钱或合规"><span>没有，而且会影响到钱或者合规</span></label>
+      <label class="opt"><input type="radio" name="B2" value="不知道"><span>不知道 / 还没定</span></label>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>C ｜ 你手上有什么数据</h2>
+  <p class="sub">没有数据也能做，只是路线不一样。如实填就好。</p>
+
+  <div class="q">
+    <label class="lab" for="C1">C1　手上有数据吗？大概多少条、什么格式、有没有标好答案？</label>
+    <p class="hint">例：「有大概 8000 条客服对话，excel，其中 2000 条人工标过」「只有原始日志，没标过」「完全没有」</p>
+    <textarea id="C1" name="C1"></textarea>
+  </div>
+
+  <div class="q">
+    <label class="lab">C2　这些数据能发给外部的大模型服务吗？ ★</label>
+    <p class="hint">这一题是硬约束，会直接改变我们的做法和成本，请务必和你们的合规/安全同事确认。</p>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="C2" value="能"><span>可以</span></label>
+      <label class="opt"><input type="radio" name="C2" value="脱敏后可以"><span>脱敏之后可以</span></label>
+      <label class="opt"><input type="radio" name="C2" value="不能出内网"><span>不行，绝对不能出内网</span></label>
+      <label class="opt"><input type="radio" name="C2" value="不知道"><span>不知道，需要回去确认</span></label>
+    </div>
+  </div>
+
+  <div class="q">
+    <label class="lab" for="C3">C3　有线上日志可以挖吗？和上线以后模型会看到的东西长得一样吗？</label>
+    <textarea id="C3" name="C3"></textarea>
+  </div>
+</section>
+
+<section>
+  <h2>D ｜ 它要跑在哪、多快、多大量</h2>
+  <p class="sub">这三题决定了模型能做多大 —— 越快越省，模型就得越小，能力也就越有限。不知道就选不知道，我们会给建议。</p>
+
+  <div class="q">
+    <label class="lab">D1　打算部署在什么机器上？</label>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="D1" value="我们提供云GPU"><span>希望你们提供 / 帮忙选云上的 GPU</span></label>
+      <label class="opt"><input type="radio" name="D1" value="自有服务器"><span>公司自己的服务器<small>知道型号请写在下面</small></span></label>
+      <label class="opt"><input type="radio" name="D1" value="必须CPU"><span>只有 CPU，没有显卡</span></label>
+      <label class="opt"><input type="radio" name="D1" value="手机端侧"><span>要跑在手机 / 设备上</span></label>
+      <label class="opt"><input type="radio" name="D1" value="不知道"><span>不知道</span></label>
+    </div>
+    <input type="text" id="D1_note" name="D1_note" placeholder="机器型号 / 显卡型号（知道就填，例：A10 24G ×1）" style="margin-top:8px">
+  </div>
+
+  <div class="q">
+    <label class="lab" for="D2">D2　一天大概处理多少条？高峰期呢？</label>
+    <input type="text" id="D2" name="D2" placeholder="例：平时一天 5 万条，晚上高峰每秒 20 条 / 不知道">
+  </div>
+
+  <div class="q">
+    <label class="lab">D3　用户等多久算能忍？</label>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="D3" value="即时<0.1s"><span>要几乎瞬间出结果<small>用户在界面上等着，卡一下就有感觉</small></span></label>
+      <label class="opt"><input type="radio" name="D3" value="<1s"><span>一秒以内</span></label>
+      <label class="opt"><input type="radio" name="D3" value="几秒可以"><span>几秒钟可以接受</span></label>
+      <label class="opt"><input type="radio" name="D3" value="离线批处理"><span>不着急，晚上批量跑完就行</span></label>
+      <label class="opt"><input type="radio" name="D3" value="不知道"><span>不知道</span></label>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>E ｜ 以后会不会变</h2>
+  <p class="sub">这题影响我们怎么搭，答错了以后改起来会贵很多。</p>
+
+  <div class="q">
+    <label class="lab">E1　判断的标准 / 分类的口径，以后会改吗？</label>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="E1" value="会经常改"><span>会经常改<small>比如政策变动、业务调整就要跟着调</small></span></label>
+      <label class="opt"><input type="radio" name="E1" value="基本固定"><span>基本固定，定了就不太动</span></label>
+      <label class="opt"><input type="radio" name="E1" value="不知道"><span>不知道</span></label>
+    </div>
+    <input type="text" id="E1_note" name="E1_note" placeholder="以后还想让它做别的任务吗？（可留空）" style="margin-top:8px">
+  </div>
+</section>
+
+<section>
+  <h2>G ｜ 工程环境</h2>
+  <p class="sub">只问「怎么跑」，不问技术参数 —— 模型内部怎么调是我们的事，你不需要关心。</p>
+
+  <div class="q">
+    <label class="lab">G1　训练和上线跑在谁的机器上？</label>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="G1" value="客户提供"><span>我们公司提供机器</span></label>
+      <label class="opt"><input type="radio" name="G1" value="乙方服务器"><span>用你们的机器就行</span></label>
+      <label class="opt"><input type="radio" name="G1" value="云平台"><span>用云平台<small>知道哪家请写在下面</small></span></label>
+      <label class="opt"><input type="radio" name="G1" value="还没定"><span>还没定</span></label>
+    </div>
+    <input type="text" id="G1_note" name="G1_note" placeholder="云平台 / 机器归属备注（可留空）" style="margin-top:8px">
+  </div>
+
+  <div class="q">
+    <label class="lab">G2　你们公司一般怎么部署服务？</label>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="G2" value="Docker"><span>Docker 容器</span></label>
+      <label class="opt"><input type="radio" name="G2" value="K8s"><span>Kubernetes</span></label>
+      <label class="opt"><input type="radio" name="G2" value="裸机直接跑"><span>直接在机器上跑，不用容器</span></label>
+      <label class="opt"><input type="radio" name="G2" value="不清楚"><span>不清楚，得问技术同事</span></label>
+    </div>
+  </div>
+
+  <div class="q">
+    <label class="lab">G3　那台机器能自由安装软件、能上外网吗？</label>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="G3" value="能"><span>可以，都没限制</span></label>
+      <label class="opt"><input type="radio" name="G3" value="走代理"><span>能上网，但要走公司代理</span></label>
+      <label class="opt"><input type="radio" name="G3" value="完全内网"><span>完全内网，上不了外网</span></label>
+      <label class="opt"><input type="radio" name="G3" value="不知道"><span>不知道</span></label>
+    </div>
+  </div>
+
+  <div class="q">
+    <label class="lab">G4　那台机器上还跑着别的重要服务吗？ ★</label>
+    <p class="hint">这题很重要。如果上面还有线上业务，我们会加一层资源隔离和自动熔断，避免训练把别的服务挤垮。</p>
+    <div class="opts">
+      <label class="opt"><input type="radio" name="G4" value="有线上服务"><span>有，上面跑着线上业务</span></label>
+      <label class="opt"><input type="radio" name="G4" value="专用机器"><span>没有，这台是专门给这件事用的</span></label>
+      <label class="opt"><input type="radio" name="G4" value="不知道"><span>不知道</span></label>
+    </div>
+  </div>
+
+  <div class="q">
+    <label class="lab">G5　上线之后谁来维护？你希望我们交付什么？</label>
+    <div class="opts">
+      <label class="opt"><input type="checkbox" name="G5" value="镜像"><span>打包好的容器镜像，我们直接跑</span></label>
+      <label class="opt"><input type="checkbox" name="G5" value="代码"><span>代码和文档，我们自己接</span></label>
+      <label class="opt"><input type="checkbox" name="G5" value="只要模型"><span>只要模型文件</span></label>
+      <label class="opt"><input type="checkbox" name="G5" value="要托管"><span>希望你们帮忙托管运维</span></label>
+      <label class="opt"><input type="checkbox" name="G5" value="不知道"><span>还没想好</span></label>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>F ｜ 时间和预算</h2>
+  <div class="q">
+    <label class="lab" for="F1">F1　什么时候要？有没有预算范围？</label>
+    <p class="hint">时间会决定我们能做多少轮对比实验、能标多少数据。</p>
+    <textarea id="F1" name="F1"></textarea>
+  </div>
+  <div class="q">
+    <label class="lab" for="F2">F2　还有什么我们该知道但上面没问到的？</label>
+    <textarea id="F2" name="F2"></textarea>
+  </div>
+</section>
+
+<section>
+  <h2>联系信息</h2>
+  <div class="row">
+    <div><label class="lab" for="meta_org">公司 / 团队</label><input type="text" id="meta_org" name="meta_org"></div>
+    <div><label class="lab" for="meta_person">填表人</label><input type="text" id="meta_person" name="meta_person"></div>
+    <div><label class="lab" for="meta_contact">联系方式</label><input type="text" id="meta_contact" name="meta_contact"></div>
+  </div>
+</section>
+
+</form>
+</div>
+
+<div class="bar">
+  <span id="status">已自动保存在本机浏览器</span>
+  <button type="button" id="btnCopy">复制成文本</button>
+  <button type="button" class="primary" id="btnJson">导出 JSON 交给我们</button>
+  <button type="button" id="btnClear">清空</button>
+</div>
+
+<script>
+(function(){
+  var KEY = "smt_intake_v1";
+  var form = document.getElementById("f");
+  var status = document.getElementById("status");
+
+  function collect(){
+    var out = {_schema:"smt_intake_v1", _saved_at:new Date().toISOString()};
+    var seen = {};
+    var els = form.querySelectorAll("input,textarea,select");
+    for (var i=0;i<els.length;i++){
+      var el = els[i];
+      var name = el.name || el.id;
+      if (!name) continue;
+      if (el.type === "checkbox"){
+        if (!seen[name]){ out[name] = []; seen[name] = 1; }
+        if (el.checked) out[name].push(el.value);
+      } else if (el.type === "radio"){
+        if (!(name in out)) out[name] = null;
+        if (el.checked) out[name] = el.value;
+      } else {
+        out[name] = el.value;
+      }
+    }
+    return out;
+  }
+
+  function restore(){
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch(e){ return; }
+    if (!raw) return;
+    var d;
+    try { d = JSON.parse(raw); } catch(e){ return; }
+    var els = form.querySelectorAll("input,textarea,select");
+    for (var i=0;i<els.length;i++){
+      var el = els[i];
+      var name = el.name || el.id;
+      if (!name || !(name in d)) continue;
+      var v = d[name];
+      if (el.type === "checkbox"){
+        el.checked = Array.isArray(v) && v.indexOf(el.value) >= 0;
+      } else if (el.type === "radio"){
+        el.checked = (v === el.value);
+      } else if (typeof v === "string"){
+        el.value = v;
+      }
+    }
+  }
+
+  var t = null;
+  function save(){
+    if (t) clearTimeout(t);
+    t = setTimeout(function(){
+      try {
+        localStorage.setItem(KEY, JSON.stringify(collect()));
+        status.textContent = "已自动保存 " + new Date().toLocaleTimeString();
+      } catch(e){ status.textContent = "自动保存不可用，请记得手动导出"; }
+    }, 400);
+  }
+
+  function download(text, filename, mime){
+    var blob = new Blob([text], {type: mime});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
+  // 用页面上的问题文案生成可读文本，而不是裸字段名
+  function tidy(s){
+    return String(s).replace(/\s+/g, " ").replace(/（可多选）|★/g, "").trim();
+  }
+
+  function labelFor(el){
+    // A4 那种「例 N · 它会看到：」的成对输入，用自己的子标签
+    var pair = el.closest(".pair");
+    if (pair){
+      var prev = el.previousElementSibling;
+      if (prev && prev.tagName === "LABEL"){
+        var n = pair.querySelector(".n");
+        return (n ? tidy(n.textContent) + " · " : "") + tidy(prev.textContent);
+      }
+    }
+    var q = el.closest(".q");
+    var base = "";
+    if (q){
+      var lab = q.querySelector(".lab");
+      if (lab) base = tidy(lab.textContent);
+      // 同一题里的补充输入框（如「备注」）不能套用主标题，要带上自己的 placeholder
+      var first = q.querySelector("input[name],textarea[name],select[name]");
+      if (first && first !== el && el.placeholder) return base + " — " + tidy(el.placeholder);
+    }
+    return base || tidy(el.placeholder || "") || (el.name || el.id);
+  }
+
+  function asText(d){
+    var lines = ["# 模型需求速写", ""];
+    var seen = {};
+    var els = form.querySelectorAll("input[name],input[id],textarea,select");
+    for (var i=0;i<els.length;i++){
+      var el = els[i], k = el.name || el.id;
+      if (!k || seen[k]) continue;   // radio/checkbox 组只取第一个元素
+      seen[k] = 1;
+      var v = d[k];
+      if (Array.isArray(v)) v = v.join("、");
+      if (v === null || v === undefined || v === "") v = "(未填)";
+      lines.push("- " + labelFor(el) + "\n  " + String(v).replace(/\n/g, "\n  "));
+    }
+    return lines.join("\n");
+  }
+
+  document.getElementById("btnJson").addEventListener("click", function(){
+    var d = collect();
+    var org = (d.meta_org || "intake").replace(/[^\w一-龥-]/g, "_");
+    download(JSON.stringify(d, null, 2), org + "_needs.json", "application/json");
+  });
+
+  document.getElementById("btnCopy").addEventListener("click", function(){
+    var txt = asText(collect());
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){
+        status.textContent = "已复制到剪贴板";
+      }, function(){ download(txt, "needs.txt", "text/plain"); });
+    } else {
+      download(txt, "needs.txt", "text/plain");
+    }
+  });
+
+  document.getElementById("btnClear").addEventListener("click", function(){
+    if (!confirm("确定清空全部内容？")) return;
+    try { localStorage.removeItem(KEY); } catch(e){}
+    form.reset();
+    status.textContent = "已清空";
+  });
+
+  form.addEventListener("input", save);
+  form.addEventListener("change", save);
+  restore();
+})();
+</script>
+</body>
+</html>

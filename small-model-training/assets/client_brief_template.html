@@ -1,0 +1,284 @@
+<meta charset="utf-8">
+<title>{{项目名}} · 我们的理解</title>
+<!--
+  ============================================================================
+  《我们的理解》固定模板 —— P0 Round 2 客户沟通用
+  ============================================================================
+  用法：拷走本文件 → 只改 <script> 里的 DATA 对象 → 存到你的报告目录。
+  不要改 CSS，不要改结构。改结构就失去了「固定模板」的意义（生成慢 + 每次样式漂移）。
+
+  ★ 铁律一：分两层。
+    客户层（本页默认可见）= 场景复述 / 两类错 / 回读句 / 验收 / 假设 / 拍板栏。
+    技术层（DETAILS 里，默认折叠）= 证据卡 / 底座对照 / 数据集 / 环境探测 / 超参。
+    客户层的目标是 **5 屏内读完**。技术细节不是删掉，是收起来。
+
+  ★ 铁律二：客户层里不出现指标名、模型名、参数名。
+    要出现的是「每 100 次里」「答对多少」「等多久」「谁来兜底」。
+
+  ★ 铁律三：每张数据卡必须回答四问（见 DATA.datasets 的字段）：
+    为什么要它 / 它是什么情况 / 能不能用 / 风险是什么。
+    只列名字和行数 = 没说明白。
+  ============================================================================
+-->
+<style>
+:root{
+  --bg:#fbfbfa; --card:#fff; --line:#e6e4df; --fg:#1f2328; --dim:#5c636e; --faint:#8b929c;
+  --red:#c8493c; --amber:#b07c17; --green2:#2e7d46; --blue:#2f6fb0;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+:root:not([data-theme="light"]){}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#15171a; --card:#1c1f24; --line:#30343b; --fg:#e8eaed; --dim:#a3aab5; --faint:#767d88;
+  --red:#ff6b5e; --amber:#e0a83a; --green2:#4fc97a; --blue:#6aa9ff;
+}}
+:root[data-theme="dark"]{
+  --bg:#15171a; --card:#1c1f24; --line:#30343b; --fg:#e8eaed; --dim:#a3aab5; --faint:#767d88;
+  --red:#ff6b5e; --amber:#e0a83a; --green2:#4fc97a; --blue:#6aa9ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:34px 22px 130px}
+h1{font-size:25px;margin:0 0 6px;letter-spacing:-.2px}
+.meta{color:var(--faint);font-size:13px;margin-bottom:26px}
+
+/* 结论条 */
+.top{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amber);
+  border-radius:10px;padding:18px 20px;margin-bottom:26px}
+.top.go{border-left-color:var(--green2)} .top.stop{border-left-color:var(--red)}
+.top h2{margin:0 0 10px;font-size:18px}
+.top ul{margin:0;padding-left:18px;color:var(--dim);font-size:15px}
+.top li{margin-bottom:7px} .top b{color:var(--fg)}
+
+/* 客户层区块 */
+.blk{margin-bottom:30px}
+.blk>h3{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.blk>h3 .n{color:var(--faint);font:600 13px var(--mono)}
+.blk>.hint{color:var(--faint);font-size:13px;margin:0 0 14px}
+.say{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 19px;font-size:16px}
+.say.big{font-size:17px;line-height:1.85}
+
+/* 两类错 */
+.err{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.err{grid-template-columns:1fr}}
+.err>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:15px 17px}
+.err h4{margin:0 0 8px;font-size:15px}
+.err p{margin:0 0 8px;color:var(--dim);font-size:14.5px}
+.err .cost{font-size:13.5px;padding-top:8px;border-top:1px solid var(--line);color:var(--fg)}
+
+/* 回读句 —— 全页视觉重心 */
+.readback{background:var(--card);border:2px solid var(--amber);border-radius:10px;padding:20px 22px;margin-top:16px}
+.readback .lbl{color:var(--amber);font-size:13px;font-weight:600;margin-bottom:10px}
+.readback .q{font-size:17.5px;line-height:1.9}
+.readback .q b{background:rgba(176,124,23,.14);padding:0 3px;border-radius:3px}
+.readback .foot{color:var(--faint);font-size:13px;margin-top:12px}
+
+/* 表格（客户层用极简两列，不用密集多列表） */
+table{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--card);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+td.k{width:34%;color:var(--fg)} td.v{color:var(--dim)}
+
+/* 拍板栏 */
+.j{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.jrow{padding:15px 18px;border-bottom:1px solid var(--line)}
+.jrow:last-child{border-bottom:none}
+.jrow .q{font-size:15.5px;margin-bottom:4px}
+.jrow .why{color:var(--dim);font-size:13.5px;margin-bottom:11px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg label{padding:7px 15px;font-size:14px;cursor:pointer;color:var(--dim);border-right:1px solid var(--line)}
+.seg label:last-child{border-right:none}
+.seg input{display:none}
+.seg label:has(input:checked){background:var(--fg);color:var(--bg);font-weight:600}
+.jnote{display:none;width:100%;margin-top:11px;min-height:52px;padding:9px 11px;font:14px inherit;
+  background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;resize:vertical}
+.jrow.open .jnote{display:block}
+
+/* 技术层 */
+details.tech{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+details.tech>summary{cursor:pointer;padding:14px 18px;font-size:15px;font-weight:600;list-style:none}
+details.tech>summary::-webkit-details-marker{display:none}
+details.tech>summary::before{content:"▸ ";color:var(--faint)}
+details.tech[open]>summary::before{content:"▾ "}
+details.tech[open]>summary{border-bottom:1px solid var(--line)}
+.tbody{padding:16px 18px}
+.techhead{color:var(--faint);font-size:13px;margin:30px 0 12px;padding-top:22px;border-top:1px solid var(--line)}
+
+/* 数据卡 / 证据卡：一行结论 + 折叠细节 */
+.dcard{border:1px solid var(--line);border-radius:9px;padding:13px 16px;margin-bottom:11px;background:var(--bg)}
+.dcard .hd{font-size:15px;margin-bottom:5px}
+.dcard .hd .tag{font:600 11px var(--mono);padding:2px 8px;border-radius:99px;border:1px solid var(--line);
+  color:var(--dim);margin-right:8px;white-space:nowrap}
+.dcard .why{color:var(--fg);font-size:14px;margin:7px 0}
+.dcard .why b{color:var(--fg)}
+.dcard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;
+  color:var(--dim);font-size:13.5px}
+.dcard dt{color:var(--faint);font:11.5px var(--mono);white-space:nowrap;padding-top:2px}
+.dcard a{color:var(--blue);word-break:break-all}
+.g{color:var(--green2)} .a{color:var(--amber)} .r{color:var(--red)}
+
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  padding:12px 22px;display:flex;gap:10px;align-items:center;z-index:9}
+footer .s{flex:1;color:var(--dim);font-size:13.5px}
+button{background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:7px;
+  padding:9px 16px;font-size:14px;cursor:pointer}
+button.pri{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600}
+</style>
+
+<div class="wrap">
+  <h1 id="t-title"></h1>
+  <div class="meta" id="t-meta"></div>
+  <div class="top" id="t-top"></div>
+
+  <div class="blk">
+    <h3><span class="n">01</span> 我们理解你要的是什么</h3>
+    <p class="hint">用你自己的话复述。如果这段读起来不像你要的东西，后面全部都不用看了 —— 先纠正这里。</p>
+    <div class="say big" id="t-scene"></div>
+  </div>
+
+  <div class="blk">
+    <h3><span class="n">02</span> 这个东西会犯两种错</h3>
+    <p class="hint">不谈指标，只谈「错了以后会发生什么」。</p>
+    <div class="err" id="t-errs"></div>
+    <div class="readback">
+      <div class="lbl">请你确认这一句 —— 全文你唯一必须点头的地方</div>
+      <div class="q" id="t-readback"></div>
+      <div class="foot" id="t-readback-foot"></div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <h3><span class="n">03</span> 所以我们这样算验收</h3>
+    <p class="hint">全部由上面那句话换算出来，不另立一套。</p>
+    <table><tbody id="t-accept"></tbody></table>
+  </div>
+
+  <div class="blk">
+    <h3><span class="n">04</span> 你没说的，我们替你填了</h3>
+    <p class="hint">如果某一行填错了，代价写在右边。看一眼，错的告诉我。</p>
+    <table><thead><tr><th>我们的假设</th><th>如果实际不是这样</th></tr></thead><tbody id="t-assume"></tbody></table>
+  </div>
+
+  <div class="blk">
+    <h3><span class="n">05</span> 需要你拍板</h3>
+    <p class="hint">选「要改」或「待议」会展开备注框。填完点右下角导出，把文件给我。</p>
+    <div class="j" id="t-judge"></div>
+  </div>
+
+  <div class="techhead">以下是技术细节，默认收起 —— 你不需要读，我需要留档。</div>
+  <div id="t-tech"></div>
+</div>
+
+<footer>
+  <span class="s" id="t-stat"></span>
+  <button onclick="RESET()">重置</button>
+  <button class="pri" onclick="EXPORT()">导出我的决定</button>
+</footer>
+
+<script>
+/* ============================================================================
+   只改这个对象。其余代码不要动。
+   ========================================================================= */
+const DATA = {
+  title: "{{项目名}} · 我们的理解",
+  meta:  "P0 Round 2 · {{日期}} · 形态={{内部形态}} · 引擎=LLaMA-Factory · 尚未跑过任何模型",
+
+  // 红黄绿 + 最多 3 条。多于 3 条说明没想清楚主次。
+  verdict: { lamp:"🟡", level:"", headline:"{{一句话结论}}",
+    points:[ "<b>①</b> {{最重要的一件事}}", "<b>②</b> {{第二件}}", "<b>③</b> {{第三件，可省}}" ] },
+
+  // 客户自己的话，不带术语。一段，别超过 4 行。
+  scene: "{{复述目标}}<br><br><b>白话形态：</b>{{例：这是「写一段话回答问题」的任务}}",
+
+  // 两类错。cost 一栏引用客户 B1 的原话。
+  errs: [
+    { title:"{{Type I 的白话名}}", body:"{{这种错长什么样}}", cost:"<b>后果：</b>{{业务后果}}" },
+    { title:"{{Type II 的白话名}}", body:"{{这种错长什么样}}", cost:"<b>后果：</b>{{业务后果}}" },
+  ],
+  // 用「每 100 次」这种能在脑子里数出来的量词。不出现任何指标名。
+  readback: "「{{回读句，用 <b></b> 高亮要点}}」",
+  readbackFoot: "{{哪些空我填不了、为什么、什么时候能填}}",
+
+  accept: [ ["{{验收项}}","{{目标 + 换算自哪}}"] ],
+
+  assume: [ ["{{我们假设}}","{{改动它的代价}}"] ],
+
+  judge: [ { id:"J1", q:"{{要他拍板的事}}", why:"{{为什么这件事需要他而不是我们决定}}" } ],
+
+  /* ---- 技术层：全部折叠。open:true 只给「他大概率想看一眼」的那一个 ---- */
+  tech: [
+    { title:"数据从哪来（我们查了什么、为什么用它）", open:false, kind:"cards", items:[
+      { tag:"{{用途：训练/评测/不用}}", name:"{{数据集名}}",
+        why:"<b>为什么要它：</b>{{它解决我们哪个缺口}}",
+        rows:[
+          ["它是什么","{{谁出的、多少条、怎么标的、什么形态}}"],
+          ["能不能用","{{许可证 / 可及性 / 与我们口径的匹配度}}"],
+          ["风险","{{污染 / 标签藏了 / 分布不符 / 标注一致性未知}}"],
+          ["来源","{{URL}} · 发布 {{日期}} · 查证 {{日期}}"],
+        ] },
+    ]},
+    { title:"外部经验（只进候选名单，不进结论）", open:false, kind:"cards", items:[
+      { tag:"{{顺风/逆风}}", name:"{{一句话主张}}",
+        why:"<b>对我们意味着什么：</b>{{只写「所以我们要试/不试什么」}}",
+        rows:[
+          ["数字","{{原文数字，标清口径}}"],
+          ["适用条件","{{模型尺寸 / 数据量 / 硬件 / 评测口径}}"],
+          ["与我们的差异","{{}}"],
+          ["来源","{{URL}} · 发布 {{日期}}（不是访问日期）"],
+        ] },
+    ]},
+    { title:"候选底座（入围名单，不是结论）", open:false, kind:"cards", items:[] },
+    { title:"机器与环境（只读探测结果）", open:false, kind:"cards", items:[] },
+  ],
+};
+
+/* ============================ 渲染 ============================ */
+const $=s=>document.querySelector(s), E=s=>String(s==null?"":s);
+document.title=DATA.title; $("#t-title").textContent=DATA.title; $("#t-meta").textContent=DATA.meta;
+const v=DATA.verdict;
+$("#t-top").className="top "+(v.level||"");
+$("#t-top").innerHTML=`<h2>${v.lamp} ${E(v.headline)}</h2><ul>${v.points.filter(Boolean).map(p=>`<li>${p}</li>`).join("")}</ul>`;
+$("#t-scene").innerHTML=DATA.scene;
+$("#t-errs").innerHTML=DATA.errs.map(e=>`<div><h4>${E(e.title)}</h4><p>${E(e.body)}</p><div class="cost">${E(e.cost)}</div></div>`).join("");
+$("#t-readback").innerHTML=DATA.readback;
+$("#t-readback-foot").innerHTML=DATA.readbackFoot;
+$("#t-accept").innerHTML=DATA.accept.map(([k,x])=>`<tr><td class="k">${E(k)}</td><td class="v">${E(x)}</td></tr>`).join("");
+$("#t-assume").innerHTML=DATA.assume.map(([k,x])=>`<tr><td class="k">${E(k)}</td><td class="v">${E(x)}</td></tr>`).join("");
+
+$("#t-judge").innerHTML=DATA.judge.map(j=>`
+<div class="jrow" data-id="${j.id}">
+  <div class="q">${E(j.q)}</div><div class="why">${E(j.why)}</div>
+  <div class="seg">${["确认","要改","待议"].map(o=>
+    `<label><input type="radio" name="${j.id}" value="${o}">${o}</label>`).join("")}</div>
+  <textarea class="jnote" placeholder="你的修改 / 想问的"></textarea>
+</div>`).join("");
+
+const card=c=>`<div class="dcard">
+  <div class="hd"><span class="tag">${E(c.tag)}</span>${E(c.name)}</div>
+  <div class="why">${E(c.why)}</div>
+  <dl>${(c.rows||[]).map(([k,x])=>`<dt>${E(k)}</dt><dd>${E(x)}</dd>`).join("")}</dl></div>`;
+$("#t-tech").innerHTML=DATA.tech.filter(t=>(t.items||[]).length).map(t=>
+  `<details class="tech"${t.open?" open":""}><summary>${E(t.title)}</summary>
+   <div class="tbody">${(t.items||[]).map(card).join("")}</div></details>`).join("");
+
+function stat(){ const n=DATA.judge.length, d=DATA.judge.filter(j=>$(`input[name="${j.id}"]:checked`)).length;
+  $("#t-stat").textContent=`已拍板 ${d}/${n}`+(d<n?"　← 没填完我不开始执行":"　✓ 可以导出给我了"); }
+$("#t-judge").addEventListener("change",e=>{ const r=e.target.closest(".jrow");
+  const c=$(`input[name="${r.dataset.id}"]:checked`); r.classList.toggle("open",!!c&&c.value!=="确认"); stat(); });
+function RESET(){ document.querySelectorAll('#t-judge input').forEach(i=>i.checked=false);
+  document.querySelectorAll('.jnote').forEach(t=>t.value="");
+  document.querySelectorAll('.jrow').forEach(r=>r.classList.remove("open")); stat(); }
+function EXPORT(){
+  const out={doc:DATA.title, stage:"P0 Round 3", date:new Date().toISOString().slice(0,10),
+    decisions:DATA.judge.map(j=>{const r=document.querySelector(`.jrow[data-id="${j.id}"]`);
+      const c=$(`input[name="${j.id}"]:checked`);
+      return {id:j.id, question:j.q.replace(/<[^>]+>/g,""), verdict:c?c.value:null,
+              note:r.querySelector(".jnote").value.trim()||null};})};
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:"application/json"}));
+  a.download="decisions-"+out.date+".json"; a.click(); URL.revokeObjectURL(a.href);
+}
+stat();
+</script>

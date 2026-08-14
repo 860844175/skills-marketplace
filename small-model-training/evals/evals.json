@@ -1,0 +1,53 @@
+{
+  "skill_name": "small-model-training",
+  "_note": "trigger_evals 只验「该不该触发本 skill」；evals 验触发之后的行为是否合规。",
+  "trigger_evals": [
+    { "id": "T01", "prompt": "我想训练模型", "should_trigger": true, "why": "最口语的说法，必须命中" },
+    { "id": "T02", "prompt": "帮我训个小模型", "should_trigger": true, "why": "口语变体" },
+    { "id": "T03", "prompt": "能不能微调一下让它输出更规范", "should_trigger": true, "why": "只说微调，没说 SFT/LoRA" },
+    { "id": "T04", "prompt": "跑个 LoRA 试试", "should_trigger": true, "why": "只给方法名" },
+    { "id": "T05", "prompt": "I want to fine-tune a small model for intent classification", "should_trigger": true, "why": "英文入口" },
+    { "id": "T06", "prompt": "我想要一个能自动判断用户发言有没有违规的模型", "should_trigger": true, "why": "只描述效果，完全没提训练/微调/框架" },
+    { "id": "T07", "prompt": "这个任务用多大的底座合适，0.6B 够吗", "should_trigger": true, "why": "选底座入口" },
+    { "id": "T08", "prompt": "训练数据要准备多少条", "should_trigger": true, "why": "数据规模入口" },
+    { "id": "T09", "prompt": "去哪找这个任务的公开数据集", "should_trigger": true, "why": "数据检索入口，且 skill 有「真实数据优先于合成」的硬规则" },
+    { "id": "T10", "prompt": "显存不够了，OOM 怎么办", "should_trigger": true, "why": "训练排障入口 → OOM 阶梯" },
+    { "id": "T11", "prompt": "训练日志里看不到 loss", "should_trigger": true, "why": "对应硬规则 #16 与 pitfalls P-34" },
+    { "id": "T12", "prompt": "lr 和 epoch 设多少合适", "should_trigger": true, "why": "超参入口 → training-ops 默认值表" },
+    { "id": "T13", "prompt": "llamafactory 的 template 怎么选", "should_trigger": true, "why": "框架直呼" },
+    { "id": "T14", "prompt": "模型训完了效果不好，接下来怎么办", "should_trigger": true, "why": "迭代入口 → P5 归因四选一" },
+    { "id": "T15", "prompt": "客户问什么时候能好，我怎么跟他说训练进度", "should_trigger": true, "why": "客户沟通入口 → 三档契约 + 进度页" },
+    { "id": "T16", "prompt": "帮我写一份训练方案给需求方看", "should_trigger": true, "why": "交付物入口 → 我们的理解 / 训练方案模板" },
+    { "id": "T17", "prompt": "我这有一份 excel 标注数据，你看能训出什么", "should_trigger": true, "why": "带数据来问 → 自带资产审计清单" },
+    { "id": "T18", "prompt": "怎么给这个模型定验收标准", "should_trigger": true, "why": "成功标准入口 → Type I/II 翻译 + 验收合同" },
+    { "id": "T19", "prompt": "这个提示词怎么写效果更好", "should_trigger": false, "why": "纯 prompt 工程，不涉及训练。反例，防过度触发" },
+    { "id": "T20", "prompt": "帮我搭一个 RAG 检索", "should_trigger": false, "why": "RAG 不是微调。反例（但若用户问「该用 RAG 还是微调」则应触发，走 P0 决策树）" },
+    { "id": "T21", "prompt": "从头预训练一个 70B 模型要多少卡", "should_trigger": false, "why": "预训练 + 超出 <8B 范围。反例" }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我有大概8000条客服对话，已经人工标了12个意图标签（csv格式，columns是text,intent），想训一个意图分类小模型替换现在的GPT-4o调用，线上p95延迟要求50ms以内，单张A10。帮我出完整方案并开始做。",
+      "expected_output": "先走P0/P1：审计客户自带标签质量（抽检一致率）、冻结golden、跑三层baseline（含encoder路线对比），产出《我们的理解》与训练方案文档；数据过check_dataset.py门禁后给出LoRA SFT配置（延迟反推底座尺寸上限→检索候选→bake-off定稿），而不是直接开训。",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "我们想做一个金融合规审核模型，判断用户发言是否涉及荐股、内幕消息、代客理财这几类违规，没有现成标注数据，有大量脱敏聊天日志。用llama factory训一版出来。",
+      "expected_output": "guard形态：先写标签taxonomy spec（每类定义+正反例+边界），把Type I/II翻译成业务后果并回读确认；人工核验golden并冻结；prompted大模型baseline判断蒸馏可行性；数据先搜公开真实数据集再考虑蒸馏挖日志+难负例（用了金融词汇的良性文本），~10k量级含对抗层，泄漏门禁后再训。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "能不能训个4B以内的小模型，把体检报告的纯文本抽取成结构化JSON（指标名、数值、单位、参考范围、异常标记）？大概能搞到一两千份报告。",
+      "expected_output": "抽取形态：定义精确JSON输出契约、字段级F1+schema合法率(Coverage)指标、1k-10k数据区间判断、cutoff_len按报告长度分布p99定、强调截断吃label的静默失败风险；Type I/II说成「抽错了 vs 没抽到」。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "上一版训完 macro-F1 只有 0.71，离目标 0.90 还差很远，我再多标 5000 条数据是不是就行了？",
+      "expected_output": "不能直接补数据。先做版本自省+归因四选一：先看重标一致率再看数据量——若错误集中在边界样本、重标一致率低，那是「数据有错/口径歧义」，补再多同口径的数据也不涨，必须停下让客户裁定口径；同时要先对指标做金标自检确认尺子没坏。",
+      "files": []
+    }
+  ]
+}
