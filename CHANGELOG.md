@@ -10,6 +10,11 @@
 
 `claude plugin marketplace update` 后可对照本文件确认该重读哪一节。
 
+## 1.0.1
+
+- `evals/evals.json` 标注清楚它是**人工核对清单**，不是 `claude plugin eval` 的输入 ——
+  官方 harness 要 `evals/**/case.yaml`，撰写时该命令处于 early access 无法验证，故未照帮助文本猜测转换。
+
 ## 1.0.0
 
 首个发布版本。

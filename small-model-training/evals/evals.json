@@ -1,28 +1,135 @@
 {
   "skill_name": "small-model-training",
-  "_note": "trigger_evals 只验「该不该触发本 skill」；evals 验触发之后的行为是否合规。",
+  "_format": "本文件是人工核对清单，不是 `claude plugin eval` 的输入。",
+  "_why": "官方 harness 要的是 `evals/**/case.yaml` 或 `evals/**/prompt.md + graders/*.md`。撰写时 `claude plugin eval` 处于 early access 无法访问，既生成不了官方模板、也无法验证转换结果，因此没有照着帮助文本猜一份 YAML 出来。等该命令开放后再转，转完必须实际跑通再提交。",
+  "_usage": "trigger_evals：开新会话逐条把 prompt 说给 Claude，看是否命中本 skill；should_trigger=false 的三条是反例，命中即为过度触发。evals：命中之后，核对行为是否符合 expected_output。",
   "trigger_evals": [
-    { "id": "T01", "prompt": "我想训练模型", "should_trigger": true, "why": "最口语的说法，必须命中" },
-    { "id": "T02", "prompt": "帮我训个小模型", "should_trigger": true, "why": "口语变体" },
-    { "id": "T03", "prompt": "能不能微调一下让它输出更规范", "should_trigger": true, "why": "只说微调，没说 SFT/LoRA" },
-    { "id": "T04", "prompt": "跑个 LoRA 试试", "should_trigger": true, "why": "只给方法名" },
-    { "id": "T05", "prompt": "I want to fine-tune a small model for intent classification", "should_trigger": true, "why": "英文入口" },
-    { "id": "T06", "prompt": "我想要一个能自动判断用户发言有没有违规的模型", "should_trigger": true, "why": "只描述效果，完全没提训练/微调/框架" },
-    { "id": "T07", "prompt": "这个任务用多大的底座合适，0.6B 够吗", "should_trigger": true, "why": "选底座入口" },
-    { "id": "T08", "prompt": "训练数据要准备多少条", "should_trigger": true, "why": "数据规模入口" },
-    { "id": "T09", "prompt": "去哪找这个任务的公开数据集", "should_trigger": true, "why": "数据检索入口，且 skill 有「真实数据优先于合成」的硬规则" },
-    { "id": "T10", "prompt": "显存不够了，OOM 怎么办", "should_trigger": true, "why": "训练排障入口 → OOM 阶梯" },
-    { "id": "T11", "prompt": "训练日志里看不到 loss", "should_trigger": true, "why": "对应硬规则 #16 与 pitfalls P-34" },
-    { "id": "T12", "prompt": "lr 和 epoch 设多少合适", "should_trigger": true, "why": "超参入口 → training-ops 默认值表" },
-    { "id": "T13", "prompt": "llamafactory 的 template 怎么选", "should_trigger": true, "why": "框架直呼" },
-    { "id": "T14", "prompt": "模型训完了效果不好，接下来怎么办", "should_trigger": true, "why": "迭代入口 → P5 归因四选一" },
-    { "id": "T15", "prompt": "客户问什么时候能好，我怎么跟他说训练进度", "should_trigger": true, "why": "客户沟通入口 → 三档契约 + 进度页" },
-    { "id": "T16", "prompt": "帮我写一份训练方案给需求方看", "should_trigger": true, "why": "交付物入口 → 我们的理解 / 训练方案模板" },
-    { "id": "T17", "prompt": "我这有一份 excel 标注数据，你看能训出什么", "should_trigger": true, "why": "带数据来问 → 自带资产审计清单" },
-    { "id": "T18", "prompt": "怎么给这个模型定验收标准", "should_trigger": true, "why": "成功标准入口 → Type I/II 翻译 + 验收合同" },
-    { "id": "T19", "prompt": "这个提示词怎么写效果更好", "should_trigger": false, "why": "纯 prompt 工程，不涉及训练。反例，防过度触发" },
-    { "id": "T20", "prompt": "帮我搭一个 RAG 检索", "should_trigger": false, "why": "RAG 不是微调。反例（但若用户问「该用 RAG 还是微调」则应触发，走 P0 决策树）" },
-    { "id": "T21", "prompt": "从头预训练一个 70B 模型要多少卡", "should_trigger": false, "why": "预训练 + 超出 <8B 范围。反例" }
+    {
+      "id": "T01",
+      "prompt": "我想训练模型",
+      "should_trigger": true,
+      "why": "最口语的说法，必须命中"
+    },
+    {
+      "id": "T02",
+      "prompt": "帮我训个小模型",
+      "should_trigger": true,
+      "why": "口语变体"
+    },
+    {
+      "id": "T03",
+      "prompt": "能不能微调一下让它输出更规范",
+      "should_trigger": true,
+      "why": "只说微调，没说 SFT/LoRA"
+    },
+    {
+      "id": "T04",
+      "prompt": "跑个 LoRA 试试",
+      "should_trigger": true,
+      "why": "只给方法名"
+    },
+    {
+      "id": "T05",
+      "prompt": "I want to fine-tune a small model for intent classification",
+      "should_trigger": true,
+      "why": "英文入口"
+    },
+    {
+      "id": "T06",
+      "prompt": "我想要一个能自动判断用户发言有没有违规的模型",
+      "should_trigger": true,
+      "why": "只描述效果，完全没提训练/微调/框架"
+    },
+    {
+      "id": "T07",
+      "prompt": "这个任务用多大的底座合适，0.6B 够吗",
+      "should_trigger": true,
+      "why": "选底座入口"
+    },
+    {
+      "id": "T08",
+      "prompt": "训练数据要准备多少条",
+      "should_trigger": true,
+      "why": "数据规模入口"
+    },
+    {
+      "id": "T09",
+      "prompt": "去哪找这个任务的公开数据集",
+      "should_trigger": true,
+      "why": "数据检索入口，且 skill 有「真实数据优先于合成」的硬规则"
+    },
+    {
+      "id": "T10",
+      "prompt": "显存不够了，OOM 怎么办",
+      "should_trigger": true,
+      "why": "训练排障入口 → OOM 阶梯"
+    },
+    {
+      "id": "T11",
+      "prompt": "训练日志里看不到 loss",
+      "should_trigger": true,
+      "why": "对应硬规则 #16 与 pitfalls P-34"
+    },
+    {
+      "id": "T12",
+      "prompt": "lr 和 epoch 设多少合适",
+      "should_trigger": true,
+      "why": "超参入口 → training-ops 默认值表"
+    },
+    {
+      "id": "T13",
+      "prompt": "llamafactory 的 template 怎么选",
+      "should_trigger": true,
+      "why": "框架直呼"
+    },
+    {
+      "id": "T14",
+      "prompt": "模型训完了效果不好，接下来怎么办",
+      "should_trigger": true,
+      "why": "迭代入口 → P5 归因四选一"
+    },
+    {
+      "id": "T15",
+      "prompt": "客户问什么时候能好，我怎么跟他说训练进度",
+      "should_trigger": true,
+      "why": "客户沟通入口 → 三档契约 + 进度页"
+    },
+    {
+      "id": "T16",
+      "prompt": "帮我写一份训练方案给需求方看",
+      "should_trigger": true,
+      "why": "交付物入口 → 我们的理解 / 训练方案模板"
+    },
+    {
+      "id": "T17",
+      "prompt": "我这有一份 excel 标注数据，你看能训出什么",
+      "should_trigger": true,
+      "why": "带数据来问 → 自带资产审计清单"
+    },
+    {
+      "id": "T18",
+      "prompt": "怎么给这个模型定验收标准",
+      "should_trigger": true,
+      "why": "成功标准入口 → Type I/II 翻译 + 验收合同"
+    },
+    {
+      "id": "T19",
+      "prompt": "这个提示词怎么写效果更好",
+      "should_trigger": false,
+      "why": "纯 prompt 工程，不涉及训练。反例，防过度触发"
+    },
+    {
+      "id": "T20",
+      "prompt": "帮我搭一个 RAG 检索",
+      "should_trigger": false,
+      "why": "RAG 不是微调。反例（但若用户问「该用 RAG 还是微调」则应触发，走 P0 决策树）"
+    },
+    {
+      "id": "T21",
+      "prompt": "从头预训练一个 70B 模型要多少卡",
+      "should_trigger": false,
+      "why": "预训练 + 超出 <8B 范围。反例"
+    }
   ],
   "evals": [
     {

@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "面向交付的 AI 工程 skill 集合。当前收录：小模型垂直任务训练（需求对齐 → 评测先行 → 训练 → 迭代自省 → 交付）。",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "plugins": [
     {
