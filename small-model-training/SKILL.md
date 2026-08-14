@@ -1,6 +1,6 @@
 ---
 name: small-model-training
-description: 训练或微调小模型（<8B，典型 0.5B–4B）的端到端工作流，训练引擎用 LLaMA-Factory。★ 只要用户说到下面任何一类，立刻用本 skill，不要自己临时发挥 —— (1) 想训模型：「我想训练模型」「训个小模型」「训一个模型做X」「能不能训一个」「帮我微调」「微调一下」「跑个 SFT / LoRA / QLoRA」「做个蒸馏」「train / fine-tune / finetune a model」；(2) 选底座：「用什么模型好」「选哪个 base / 基座 / 底座模型」「0.5B 够不够」「要多大的模型」「base model selection」；(3) 训练数据与评测集：「准备训练数据」「数据集去哪找」「要多少条数据」「怎么标注」「golden 集怎么建」「测试集」「数据泄漏 / 污染」「dataset_info」；(4) 训练配置与排障：「超参怎么设」「lr / batch / epoch / LoRA rank / dropout 怎么定」「bf16」「liger kernel」「显存不够 / OOM」「loss 不下降」「看不到 loss」「template 选哪个」「LLaMA-Factory 怎么用」「llamafactory-cli」；(5) 评测与迭代：「怎么评测模型」「模型效果不好怎么办」「F1 / 召回 / 误报率 / Coverage」「要不要重训」「训了几版还没达标」「baseline 怎么跑」；(6) 交付与客户沟通：和客户/需求方对齐训练目标、写训练方案 / 数据方案 / 评测方案、model card、训练进度怎么同步给客户、验收标准怎么定；(7) 带着一份数据来问「这份数据能训出什么」「这数据能不能用」。即使完全没提 LLaMA-Factory、没提 SFT、只说了「我想要一个能自动判断X的模型」，也用本 skill。覆盖分类 / guard 审核 / 信息抽取 / 结构化输出 / 领域 QA / 风格改写 六种形态。不适用：预训练大模型、≥8B 全参训练、纯 prompt 工程或 RAG（本 skill 的 P0 决策树会先帮你判断该不该微调）。
+description: 训练或微调小模型（<8B）的端到端交付工作流，训练引擎 LLaMA-Factory。触发场景：想训模型（「我想训练模型」「训个小模型」「训一个模型做X」「帮我微调」「跑个 SFT/LoRA/QLoRA」「做蒸馏」「fine-tune a model」）；选底座（用什么模型、多大够用、base/基座/底座选型）；训练数据与评测集（要多少条、去哪找数据集、怎么标注、golden/测试集、数据泄漏、dataset_info）；训练配置与排障（超参/lr/batch/epoch/LoRA rank/dropout/bf16/liger、OOM、loss 不降、看不到 loss、template、llamafactory-cli）；评测与迭代（怎么评测、效果不好怎么办、F1/召回/误报率/Coverage、要不要重训、baseline）；交付沟通（和客户/需求方对齐训练目标、写训练方案/数据方案/评测方案、model card、进度同步、验收标准）；以及带着一份数据问「这能训出什么」。即使没提 LLaMA-Factory、没提 SFT，只说「我想要一个能自动判断X的模型」也适用。覆盖分类/guard 审核/信息抽取/结构化输出/领域 QA/风格改写。不适用：预训练、≥8B 全参训练、纯 prompt 工程或 RAG。
 ---
 
 # 小模型垂直任务训练（LLaMA-Factory）
